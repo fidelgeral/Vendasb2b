@@ -29,8 +29,12 @@ caixaRouter.post("/shifts/open", requirePermission("caixaAbrirFechar"), async (r
 
 caixaRouter.post("/shifts/close", requirePermission("caixaAbrirFechar"), async (req, res) => {
   const businessId = req.params.businessId;
-  const closingCash = Number(req.body?.closingCash) || 0;
-  if (closingCash < 0) return res.status(400).json({ error: "Valor de fecho inválido." });
+  // Sem valor (ou não numérico) NÃO pode virar 0 em silêncio: geraria uma quebra de caixa igual ao esperado inteiro.
+  const rawClosing = req.body?.closingCash;
+  const closingCash = Number(rawClosing);
+  if (rawClosing === undefined || rawClosing === null || rawClosing === "" || !Number.isFinite(closingCash) || closingCash < 0) {
+    return res.status(400).json({ error: "Valor de fecho inválido." });
+  }
   const employeeId = req.auth.type === "employee" ? req.auth.employeeId : null;
 
   // Bloqueia a linha do negócio (o mesmo lock que as vendas usam): nenhuma venda/movimento

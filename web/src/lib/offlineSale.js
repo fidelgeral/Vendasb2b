@@ -43,7 +43,7 @@ export function applyOfflineSale(store, payload, meta = {}) {
     clientId: payload.clientId || null,
     employeeId: null,
     employeeName: meta.employeeName || "",
-    shiftId: null,
+    shiftId: store.currentShiftId || null,
     tableId: payload.tableId || null,
     status: "completed",
     voidReason: null,

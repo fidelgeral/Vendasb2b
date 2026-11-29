@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { query } from "../db.js";
+import { query, withTransaction } from "../db.js";
 import { requireAuth, requireBusiness, requireRole, requireSuperAdmin } from "../auth/middleware.js";
 
 // Dados de pagamento do VENDASB2B (mensalidades pagas ao Fidel).
@@ -136,15 +136,20 @@ superBillingRouter.post("/:id/reactivate", async (req, res) => {
 // data de vencimento 30 dias para a frente.
 superBillingRouter.post("/submissions/:subId/confirm", async (req, res) => {
   // Transição atómica pendente -> confirmado: um duplo clique não soma 30 dias duas vezes.
-  const sub = (await query("UPDATE payment_submissions SET status = 'confirmado', reviewed_at = now() WHERE id = $1 AND status = 'pendente' RETURNING business_id", [req.params.subId])).rows[0];
-  if (!sub) return res.status(404).json({ error: "Comprovativo não encontrado ou já tratado." });
-  await query(
-    `UPDATE businesses
-     SET subscription_status = 'ativo',
-         next_due_date = GREATEST(COALESCE(next_due_date, CURRENT_DATE), CURRENT_DATE) + INTERVAL '30 days'
-     WHERE id = $1`,
-    [sub.business_id]
-  );
+  // Numa transacção: se a extensão da assinatura falhar, o comprovativo não fica "confirmado" sem efeito.
+  const ok = await withTransaction(async (client) => {
+    const sub = (await client.query("UPDATE payment_submissions SET status = 'confirmado', reviewed_at = now() WHERE id = $1 AND status = 'pendente' RETURNING business_id", [req.params.subId])).rows[0];
+    if (!sub) return false;
+    await client.query(
+      `UPDATE businesses
+       SET subscription_status = 'ativo',
+           next_due_date = GREATEST(COALESCE(next_due_date, CURRENT_DATE), CURRENT_DATE) + INTERVAL '30 days'
+       WHERE id = $1`,
+      [sub.business_id]
+    );
+    return true;
+  });
+  if (!ok) return res.status(404).json({ error: "Comprovativo não encontrado ou já tratado." });
   res.json({ ok: true });
 });
 
@@ -196,15 +201,19 @@ superBillingRouter.get("/proofs", async (req, res) => {
 });
 
 superBillingRouter.post("/proofs/:id/confirm", async (req, res) => {
-  const proof = (await query("UPDATE payment_proofs SET status = 'confirmado', reviewed_at = now() WHERE id = $1 AND status = 'pendente' RETURNING business_id", [req.params.id])).rows[0];
-  if (!proof) return res.status(404).json({ error: "Comprovativo não encontrado ou já tratado." });
-  await query(
-    `UPDATE businesses
-     SET subscription_status = 'ativo',
-         next_due_date = GREATEST(COALESCE(next_due_date, CURRENT_DATE), CURRENT_DATE) + INTERVAL '30 days'
-     WHERE id = $1`,
-    [proof.business_id]
-  );
+  const ok = await withTransaction(async (client) => {
+    const proof = (await client.query("UPDATE payment_proofs SET status = 'confirmado', reviewed_at = now() WHERE id = $1 AND status = 'pendente' RETURNING business_id", [req.params.id])).rows[0];
+    if (!proof) return false;
+    await client.query(
+      `UPDATE businesses
+       SET subscription_status = 'ativo',
+           next_due_date = GREATEST(COALESCE(next_due_date, CURRENT_DATE), CURRENT_DATE) + INTERVAL '30 days'
+       WHERE id = $1`,
+      [proof.business_id]
+    );
+    return true;
+  });
+  if (!ok) return res.status(404).json({ error: "Comprovativo não encontrado ou já tratado." });
   res.json({ ok: true });
 });
 

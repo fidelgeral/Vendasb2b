@@ -61,7 +61,7 @@ export default function MesasTab({ store, setStore, api, finalizeSale, shiftOpen
     if (sale) setOpenTableId(null);
   };
 
-  const filtered = store.products.filter((p) => p.active !== false && p.name.toLowerCase().includes(query.toLowerCase()));
+  const filtered = store.products.filter((p) => p.active !== false && p.vendaDirecta !== false && p.name.toLowerCase().includes(query.toLowerCase()));
   const openComanda = openTableId ? comandaOf(openTableId) : null;
 
   if (openTableId && openComanda) {
