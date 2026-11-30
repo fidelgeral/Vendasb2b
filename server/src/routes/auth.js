@@ -16,12 +16,25 @@ export const authRouter = Router();
 
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
 
+// Bloqueio por conta: o loginLimiter é por IP, mas um atacante pode rodar IPs.
+// Com 10 falhas na mesma conta em 15 min, a conta fica bloqueada até a janela passar.
+const MAX_FAILS_PER_ACCOUNT = 10;
+async function accountLocked(email, loginType) {
+  const r = await query(
+    "SELECT COUNT(*)::int AS n FROM login_attempts WHERE email = $1 AND login_type = $2 AND success = false AND created_at > now() - interval '15 minutes'",
+    [email.toLowerCase(), loginType]
+  );
+  return r.rows[0].n >= MAX_FAILS_PER_ACCOUNT;
+}
+const LOCKED_MSG = { error: "Demasiadas tentativas falhadas nesta conta. Aguarde 15 minutos ou recupere a senha." };
+
 const superLoginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
 
 authRouter.post("/super/login", loginLimiter, async (req, res) => {
   const parsed = superLoginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Email e senha são obrigatórios." });
   const { email, password } = parsed.data;
+  if (await accountLocked(email, "super")) return res.status(429).json(LOCKED_MSG);
   const { rows } = await query("SELECT * FROM super_admins WHERE email = $1", [email.toLowerCase()]);
   const admin = rows[0];
   const ok = admin && (await verifyPassword(password, admin.password_hash));
@@ -48,6 +61,7 @@ authRouter.post("/auth/login", loginLimiter, async (req, res) => {
   const parsed = employeeLoginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Dados de login inválidos." });
   const { email, password } = parsed.data;
+  if (await accountLocked(email, "employee")) return res.status(429).json(LOCKED_MSG);
 
   const emp = (
     await query(

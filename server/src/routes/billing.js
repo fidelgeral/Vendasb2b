@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
+import rateLimit from "express-rate-limit";
 import { query, withTransaction } from "../db.js";
+
+const billingSubmitLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Demasiados envios. Tente novamente mais tarde." } });
 import { requireAuth, requireBusiness, requireRole, requireSuperAdmin } from "../auth/middleware.js";
 
 // Dados de pagamento do VENDASB2B (mensalidades pagas ao Fidel).
@@ -57,7 +60,7 @@ const submitSchema = z.object({
 });
 
 // Só o dono regista que pagou (fica pendente até o super-admin confirmar).
-billingRouter.post("/billing/submit", requireRole("dono"), async (req, res) => {
+billingRouter.post("/billing/submit", billingSubmitLimiter, requireRole("dono"), async (req, res) => {
   const parsed = submitSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Indique o valor e o método (M-Pesa ou e-Mola)." });
   const { amount, method, reference } = parsed.data;
@@ -78,7 +81,7 @@ const proofSchema = z.object({
   notes: z.string().max(1000).optional().default(""),
 });
 
-billingRouter.post("/billing/proof", requireRole("dono"), async (req, res) => {
+billingRouter.post("/billing/proof", billingSubmitLimiter, requireRole("dono"), async (req, res) => {
   const parsed = proofSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Preencha os campos obrigatórios." });
   const { amount, paymentMethod, payerName, payerPhone, reference, photoUrl, notes } = parsed.data;

@@ -34,7 +34,23 @@ const app = express();
 // Atrás do proxy do Render: sem isto req.ip é o do proxy e os rate-limiters são partilhados por todos.
 app.set("trust proxy", 1);
 
-app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.disable("x-powered-by");
+// A API só devolve JSON: CSP fechada (nada pode ser carregado/embutido a partir dela).
+app.use(
+  helmet({
+    contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"], baseUri: ["'none'"], formAction: ["'none'"] } },
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    strictTransportSecurity: { maxAge: 63072000, includeSubDomains: true, preload: true },
+  })
+);
+app.use((req, res, next) => {
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  // Respostas da API têm dados do negócio/utilizadores: nunca guardar em caches intermédias.
+  if (req.path.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
+  next();
+});
 app.use(compression());
 
 const globalLimiter = rateLimit({
@@ -47,6 +63,9 @@ const globalLimiter = rateLimit({
 app.use("/api", globalLimiter);
 
 const allowedOrigins = (process.env.CORS_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean);
+if (!allowedOrigins.length && process.env.NODE_ENV === "production") {
+  console.warn("[SEGURANÇA] CORS_ORIGIN não definido — a API aceita pedidos de qualquer site. Defina CORS_ORIGIN no Render.");
+}
 app.use(
   cors({
     origin: allowedOrigins.length ? allowedOrigins : true,
@@ -55,9 +74,11 @@ app.use(
 );
 app.use(express.json({ limit: "5mb" }));
 
-// Health check com a versão implantada — o Render define RENDER_GIT_COMMIT a
-// cada deploy, o que permite confirmar que versão do backend está realmente no ar.
-app.get("/api/health", (req, res) => {
+// Health check público: só diz se está vivo (sem memória, uptime ou outros dados internos).
+app.get("/api/health", (req, res) => res.json({ ok: true }));
+
+// Detalhe técnico (versão implantada, memória) só para o super admin.
+app.get("/api/super/health", requireAuth, requireSuperAdmin, (req, res) => {
   const mem = process.memoryUsage();
   res.json({
     ok: true,
@@ -72,14 +93,16 @@ app.get("/api/email-diag", requireAuth, requireSuperAdmin, async (req, res) => {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM;
   if (!key) return res.json({ keySet: false, from: from || null });
+  const keyHint = "••••" + key.slice(-4);
   try {
     const r = await fetch("https://api.resend.com/domains", {
       headers: { Authorization: `Bearer ${key}` },
     });
     const data = await r.json().catch(() => ({}));
-    res.json({ keySet: true, from: from || null, resendStatus: r.status, domains: data });
-  } catch (e) {
-    res.json({ error: e.message, keySet: true, from: from || null });
+    const domains = Array.isArray(data?.data) ? data.data.map((d) => ({ name: d.name, status: d.status })) : [];
+    res.json({ keySet: true, keyHint, from: from || null, resendStatus: r.status, domains });
+  } catch {
+    res.json({ error: "Falha ao contactar o Resend.", keySet: true, keyHint, from: from || null });
   }
 });
 

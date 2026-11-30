@@ -56,5 +56,9 @@ export default defineConfig({
       },
     }),
   ],
+  // Sem source maps em produção: o código original (estrutura, nomes, comentários)
+  // não fica visível no browser; o JS publicado vai minificado.
+  build: { sourcemap: false, minify: "esbuild" },
+  esbuild: { legalComments: "none" },
   server: { port: 5173 },
 });
