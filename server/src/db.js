@@ -8,9 +8,16 @@ if (!process.env.DATABASE_URL) {
   process.exit(1);
 }
 
+// SSL com validação total do certificado (equivale a sslmode=verify-full): impede
+// que alguém se faça passar pelo servidor da base de dados. O sslmode é retirado do
+// URL para que esta configuração seja sempre a que vale, seja qual for o valor
+// definido no Render/.env.
+const isLocal = /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL);
+const connectionString = process.env.DATABASE_URL.replace(/([?&])sslmode=[^&]*&?/, "$1").replace(/[?&]$/, "");
+
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL.includes("localhost") ? false : { rejectUnauthorized: false },
+  connectionString,
+  ssl: isLocal ? false : { rejectUnauthorized: true },
 });
 
 // A Neon (tier grátis) fecha ligações ociosas. Sem este listener, o evento "error"
