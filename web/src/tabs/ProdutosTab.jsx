@@ -67,7 +67,7 @@ export default function ProdutosTab({ store, setStore, api, onGoEstoque, can = (
 
   const validar = () => {
     if (!form.name.trim()) return "Indique o nome do produto.";
-    if (!form.price && form.vendaDirecta) return "Indique o preço de venda.";
+    if ((form.price === "" || form.price == null) && form.vendaDirecta) return "Indique o preço de venda.";
     if (form.tipo === "variacao" && !form.parentId) return "Escolha o produto-pai de onde sai o stock.";
     if (form.tipo === "variacao" && (Number(form.consumo) || 0) <= 0) return "A quantidade consumida do produto-pai tem de ser maior que zero.";
     if (form.tipo === "composicao" && form.ingredientes.length === 0) return "Adicione pelo menos um ingrediente à composição.";
@@ -128,7 +128,7 @@ export default function ProdutosTab({ store, setStore, api, onGoEstoque, can = (
       unit: p.unit || "un",
       qtdItens: p.qtdItens || 1,
       ivaTaxa: p.ivaTaxa === null || p.ivaTaxa === undefined ? "" : p.ivaTaxa,
-      price: p.price || "",
+      price: p.price ?? "",
       cost: p.cost || "",
       minStock: p.minStock || "",
       prazoReembolso: p.prazoReembolso || 0,

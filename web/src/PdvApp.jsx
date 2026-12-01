@@ -352,7 +352,18 @@ export default function PdvApp({ businessId, isSuperAdmin, onExitBusiness, onLog
       showToast(e.message, "warn");
     }
   };
+  const finalizingRef = useRef(false);
   const finalizeSale = async (payload) => {
+    // Evita venda duplicada por duplo clique / F2 repetido enquanto o pedido decorre.
+    if (finalizingRef.current) return;
+    finalizingRef.current = true;
+    try {
+      return await finalizeSaleInner(payload);
+    } finally {
+      finalizingRef.current = false;
+    }
+  };
+  const finalizeSaleInner = async (payload) => {
     // ID único por venda: torna o registo idempotente. Se o reenvio (offline ou
     // por resposta perdida) chegar duas vezes, o servidor não duplica a venda.
     const withId = payload.clientSaleId ? payload : { ...payload, clientSaleId: localSaleId() };
