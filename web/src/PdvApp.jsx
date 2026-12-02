@@ -44,6 +44,7 @@ export default function PdvApp({ businessId, isSuperAdmin, onExitBusiness, onLog
   const [toast, setToast] = useState(null);
   const [showUserSwitch, setShowUserSwitch] = useState(false);
   const [suspended, setSuspended] = useState(false);
+  const finalizingRef = useRef(false);
   const [pendingCount, setPendingCount] = useState(0);
   const [isOnline, setIsOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
 
@@ -352,7 +353,6 @@ export default function PdvApp({ businessId, isSuperAdmin, onExitBusiness, onLog
       showToast(e.message, "warn");
     }
   };
-  const finalizingRef = useRef(false);
   const finalizeSale = async (payload) => {
     // Evita venda duplicada por duplo clique / F2 repetido enquanto o pedido decorre.
     if (finalizingRef.current) return;
