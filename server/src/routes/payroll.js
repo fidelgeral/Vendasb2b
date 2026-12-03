@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { query } from "../db.js";
+import { query, withTransaction } from "../db.js";
 import { requireAuth, requireBusiness } from "../auth/middleware.js";
 import { requirePermission } from "../permissions.js";
 import { logAudit, authEmployee } from "../audit.js";
@@ -44,15 +44,22 @@ payrollRouter.post("/payroll", requirePermission("gerirEquipa"), async (req, res
   f.employeeName = emp.name; // nome vem da BD, não do cliente
   const total = f.salarioBase + f.bonus - f.descontos;
   if (total < 0) return res.status(400).json({ error: "Os descontos não podem exceder o salário + bónus." });
-  const dup = (await query(
-    "SELECT 1 FROM payroll WHERE business_id = $1 AND employee_id = $2 AND mes = $3 AND ano = $4",
-    [businessId, f.employeeId, f.mes, f.ano]
-  )).rows.length;
-  if (dup) return res.status(409).json({ error: "Já existe registo de salário para este funcionário neste mês." });
-  await query(
-    "INSERT INTO payroll (business_id, employee_id, employee_name, mes, ano, salario_base, bonus, descontos, total, notas, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
-    [businessId, f.employeeId, f.employeeName, f.mes, f.ano, f.salarioBase, f.bonus, f.descontos, total, f.notas, authEmployee(req).name]
-  );
+  // Verificação + inserção sob o lock do negócio: dois pedidos simultâneos (duplo clique)
+  // não criam dois registos para o mesmo funcionário/mês (a tabela não tem índice único).
+  const criado = await withTransaction(async (client) => {
+    await client.query("SELECT 1 FROM businesses WHERE id = $1 FOR UPDATE", [businessId]);
+    const dup = (await client.query(
+      "SELECT 1 FROM payroll WHERE business_id = $1 AND employee_id = $2 AND mes = $3 AND ano = $4",
+      [businessId, f.employeeId, f.mes, f.ano]
+    )).rows.length;
+    if (dup) return false;
+    await client.query(
+      "INSERT INTO payroll (business_id, employee_id, employee_name, mes, ano, salario_base, bonus, descontos, total, notas, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
+      [businessId, f.employeeId, f.employeeName, f.mes, f.ano, f.salarioBase, f.bonus, f.descontos, total, f.notas, authEmployee(req).name]
+    );
+    return true;
+  });
+  if (!criado) return res.status(409).json({ error: "Já existe registo de salário para este funcionário neste mês." });
   await logAudit({ businessId, employee: authEmployee(req), acao: "SALARIO", detalhe: `Processou salário de ${f.employeeName} (${f.mes}/${f.ano}): ${total.toFixed(2)} MT` });
   const rows = (await query("SELECT * FROM payroll WHERE business_id = $1 AND ano = $2 ORDER BY mes DESC, employee_name ASC", [businessId, f.ano])).rows;
   invalidateStoreCache(businessId);

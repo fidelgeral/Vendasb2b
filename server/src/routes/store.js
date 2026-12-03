@@ -432,8 +432,8 @@ storeRouter.get("/image-search", async (req, res) => {
 
 storeRouter.get("/history", requirePermission("verBalanco"), async (req, res) => {
   const businessId = req.params.businessId;
-  const from = req.query.from || "1900-01-01";
-  const to = req.query.to || "2999-12-31";
+  const from = String(req.query.from || "1900-01-01");
+  const to = String(req.query.to || "2999-12-31");
 
   const [sales, saleItems, quebras, movimentos, audit, purchases] = await Promise.all([
     query(
