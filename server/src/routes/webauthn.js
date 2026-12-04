@@ -1,4 +1,5 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
@@ -86,8 +87,11 @@ webauthnRouter.post("/webauthn/register/verify", requireAuth, async (req, res) =
 });
 
 // --- Autenticação (público) ---
-webauthnRouter.post("/webauthn/login/options", async (req, res) => {
-  const { email } = req.body;
+// Sem limiter próprio estes endpoints públicos só tinham o limite global (e permitiam
+// enumerar emails / consumir o desafio de outra conta repetidamente).
+const webauthnLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
+webauthnRouter.post("/webauthn/login/options", webauthnLoginLimiter, async (req, res) => {
+  const { email } = req.body || {};
   if (!email) return res.status(400).json({ error: "Email obrigatório." });
 
   const emp = (await query("SELECT id FROM employees WHERE lower(email) = lower($1) AND active = true", [email])).rows[0];
@@ -106,8 +110,8 @@ webauthnRouter.post("/webauthn/login/options", async (req, res) => {
   res.json({ ...options, employeeId: emp.id });
 });
 
-webauthnRouter.post("/webauthn/login/verify", async (req, res) => {
-  const { credential, employeeId } = req.body;
+webauthnRouter.post("/webauthn/login/verify", webauthnLoginLimiter, async (req, res) => {
+  const { credential, employeeId } = req.body || {};
   if (!credential || !employeeId) return res.status(400).json({ error: "Dados em falta." });
 
   const challenge = getChallenge(`auth_${employeeId}`);

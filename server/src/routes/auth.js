@@ -181,6 +181,7 @@ authRouter.get("/auth/me", requireAuth, async (req, res) => {
 // --- Recuperação de senha ---
 const forgotLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false });
 const resetLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
+const resetFails = new Map(); // employeeId -> nº de códigos errados (em memória)
 
 authRouter.post("/auth/forgot-password", forgotLimiter, async (req, res) => {
   const { email } = req.body || {};
@@ -219,8 +220,20 @@ authRouter.post("/auth/reset-password", resetLimiter, async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: "A senha deve ter pelo menos 6 caracteres, com letras e números." });
   const emp = (await query("SELECT id FROM employees WHERE lower(email) = lower($1) AND active = true", [email])).rows[0];
   if (!emp) return res.status(400).json({ error: "Código inválido ou expirado." });
-  const tok = (await query("SELECT * FROM password_reset_tokens WHERE employee_id = $1 AND code = $2 AND expires_at > NOW()", [emp.id, code])).rows[0];
-  if (!tok) return res.status(400).json({ error: "Código inválido ou expirado." });
+  const tok = (await query("SELECT * FROM password_reset_tokens WHERE employee_id = $1 AND code = $2 AND expires_at > NOW()", [emp.id, String(code)])).rows[0];
+  if (!tok) {
+    // O código tem só 6 dígitos e o limiter é por IP: sem um limite por conta, IPs rodados
+    // permitiam adivinhá-lo. Ao fim de 5 falhas o código é invalidado (é preciso pedir outro).
+    const falhas = (resetFails.get(emp.id) || 0) + 1;
+    if (falhas >= 5) {
+      resetFails.delete(emp.id);
+      await query("DELETE FROM password_reset_tokens WHERE employee_id = $1", [emp.id]);
+    } else {
+      resetFails.set(emp.id, falhas);
+    }
+    return res.status(400).json({ error: "Código inválido ou expirado." });
+  }
+  resetFails.delete(emp.id);
   const hash = await hashPassword(newPassword);
   await query("UPDATE employees SET password_hash = $1 WHERE id = $2", [hash, emp.id]);
   await query("DELETE FROM password_reset_tokens WHERE employee_id = $1", [emp.id]);
