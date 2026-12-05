@@ -87,7 +87,8 @@ export default function ProdutosTab({ store, setStore, api, onGoEstoque, can = (
     cost: Number(form.cost) || 0,
     minStock: Number(form.minStock) || 0,
     prazoReembolso: Number(form.prazoReembolso) || 0,
-    foto: form.foto || "",
+    // Só envia a foto se mudou (a cache local guarda foto=null; enviar "" apagaria a foto no servidor).
+    ...(editingId && (form.foto || "") === (form.fotoOrig || "") ? {} : { foto: form.foto || "" }),
     parentId: form.tipo === "variacao" ? form.parentId : null,
     consumo: form.tipo === "variacao" ? Number(form.consumo) || 1 : 1,
     ingredientes: form.tipo === "composicao" ? form.ingredientes : [],
@@ -133,6 +134,7 @@ export default function ProdutosTab({ store, setStore, api, onGoEstoque, can = (
       minStock: p.minStock || "",
       prazoReembolso: p.prazoReembolso || 0,
       foto: p.foto || "",
+      fotoOrig: p.foto || "",
       parentId: p.parentId || "",
       estoqueFornecedor: p.fornecedorId || "",
       consumo: p.consumo || 1,
