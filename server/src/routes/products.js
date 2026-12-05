@@ -251,6 +251,26 @@ const updateSchema = z.object({
   active: z.boolean().optional(),
 });
 
+// Percorre parent_id e ingredientes a partir de `starts`; true se alcançar `alvo`.
+async function alcancaProduto(businessId, starts, alvo) {
+  const vistos = new Set();
+  let fila = [...starts];
+  while (fila.length) {
+    if (fila.includes(alvo)) return true;
+    fila = fila.filter((x) => !vistos.has(x));
+    fila.forEach((x) => vistos.add(x));
+    if (!fila.length) break;
+    const r = await query(
+      `SELECT parent_id AS n FROM products WHERE business_id = $1 AND id = ANY($2::uuid[]) AND parent_id IS NOT NULL
+       UNION SELECT ci.ingredient_product_id AS n FROM product_combo_items ci JOIN products p ON p.id = ci.product_id
+       WHERE p.business_id = $1 AND ci.product_id = ANY($2::uuid[])`,
+      [businessId, fila]
+    );
+    fila = r.rows.map((x) => x.n);
+  }
+  return false;
+}
+
 productsRouter.patch("/products/:id", requirePermission("produtoEditar"), async (req, res) => {
   const parsed = updateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Dados inválidos.", details: parsed.error.flatten() });
@@ -264,6 +284,11 @@ productsRouter.patch("/products/:id", requirePermission("produtoEditar"), async 
   }
   const refErr = await refsInvalidas(businessId, f);
   if (refErr) return res.status(400).json({ error: refErr });
+  // Impede ciclos de dependência (A->B->A) que fariam todas as vendas falhar.
+  const novosDeps = [f.parentId, ...(f.ingredientes || []).map((i) => i.productId)].filter(Boolean);
+  if (novosDeps.length && (await alcancaProduto(businessId, novosDeps, id))) {
+    return res.status(400).json({ error: "Dependência circular: um dos produtos escolhidos já depende deste." });
+  }
 
   await withTransaction(async (client) => {
     await client.query(

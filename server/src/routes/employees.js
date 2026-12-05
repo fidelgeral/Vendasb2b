@@ -140,6 +140,11 @@ employeesRouter.delete("/employees/:id", requirePermission("gerirEquipa"), async
   if (antes && antes.role === "dono" && antes.active && !(await outroDonoActivo(businessId, id))) {
     return res.status(409).json({ error: "Não pode remover o único administrador activo. Promova outro a Administrador primeiro." });
   }
+  // payroll tem ON DELETE CASCADE: remover apagaria o histórico de salários pagos.
+  const temSalarios = (await query("SELECT 1 FROM payroll WHERE employee_id = $1 AND business_id = $2 LIMIT 1", [id, businessId])).rows[0];
+  if (temSalarios) {
+    return res.status(409).json({ error: "Este utilizador tem salários registados e não pode ser removido (apagaria o histórico). Desactive-o em vez disso." });
+  }
   await query("DELETE FROM employees WHERE id = $1 AND business_id = $2", [id, businessId]);
   if (antes) await logAudit({ businessId, employee: authEmployee(req), acao: "EQUIPA", detalhe: `Removeu o utilizador "${antes.name}"`, entityType: "funcionario", entityId: id });
   await respond(res, businessId);
