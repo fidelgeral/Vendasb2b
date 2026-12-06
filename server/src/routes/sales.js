@@ -90,7 +90,7 @@ salesRouter.post("/sales", requirePermission("vender"), async (req, res) => {
     // Bloqueia a linha do negócio PRIMEIRO. Isto serializa as vendas do mesmo
     // negócio: a verificação de idempotência e a numeração do documento passam
     // a correr uma de cada vez, sem corridas entre separadores/reenvios.
-    const biz = (await client.query("SELECT config, loyalty_enabled FROM businesses WHERE id = $1 FOR UPDATE", [businessId])).rows[0];
+    const biz = (await client.query("SELECT config, loyalty_enabled, loyalty_points_per_mt FROM businesses WHERE id = $1 FOR UPDATE", [businessId])).rows[0];
     if (!biz) throw Object.assign(new Error("Negócio não encontrado."), { http: 404 });
 
     // Idempotência: se esta venda já foi registada (mesmo clientSaleId), não
@@ -115,7 +115,7 @@ salesRouter.post("/sales", requirePermission("vender"), async (req, res) => {
     shift.id = shiftAtual.id;
 
     const doc = nextDocNumber(biz.config || {});
-    const pontosGanhos = f.clientId ? Math.floor(f.total / (biz.config?.pontosPorMT || 50)) : 0;
+    const pontosGanhos = f.clientId && biz.loyalty_enabled ? Math.floor(f.total * Number(biz.loyalty_points_per_mt || 1)) : 0;
 
     const row = (
       await client.query(
