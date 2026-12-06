@@ -31,15 +31,17 @@ export const query = (text, params) => pool.query(text, params);
 
 export async function withTransaction(fn) {
   const client = await pool.connect();
+  let rollbackFailed = false;
   try {
     await client.query("BEGIN");
     const result = await fn(client);
     await client.query("COMMIT");
     return result;
   } catch (err) {
-    await client.query("ROLLBACK");
+    // Se o ROLLBACK falhar (ligação caída), não mascara o erro original e descarta o cliente do pool.
+    try { await client.query("ROLLBACK"); } catch { rollbackFailed = true; }
     throw err;
   } finally {
-    client.release();
+    client.release(rollbackFailed);
   }
 }

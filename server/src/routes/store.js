@@ -9,22 +9,34 @@ storeRouter.use(requireAuth, requireBusiness);
 const storeCache = new Map();
 const CACHE_TTL = 30_000;
 
+// Versão por negócio: impede que uma leitura lenta, iniciada ANTES de uma escrita, termine depois
+// e volte a gravar na cache um store desactualizado (que ficaria até 30s a mostrar stock antigo).
+const storeVersion = new Map();
+const bumpVersion = (businessId) => {
+  const v = (storeVersion.get(businessId) || 0) + 1;
+  storeVersion.set(businessId, v);
+  return v;
+};
+
 export function invalidateStoreCache(businessId) {
+  bumpVersion(businessId);
   storeCache.delete(businessId);
 }
 
 async function getCachedStore(businessId) {
   const cached = storeCache.get(businessId);
   if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data;
+  const v = storeVersion.get(businessId) || 0;
   const data = await buildStore(businessId);
-  storeCache.set(businessId, { data, ts: Date.now() });
+  if ((storeVersion.get(businessId) || 0) === v) storeCache.set(businessId, { data, ts: Date.now() });
   return data;
 }
 
 // Wrapper chamado pelas rotas de escrita: reconstroi o store e actualiza a cache
 export async function buildStoreAndCache(businessId) {
+  const v = bumpVersion(businessId);
   const data = await buildStore(businessId);
-  storeCache.set(businessId, { data, ts: Date.now() });
+  if (storeVersion.get(businessId) === v) storeCache.set(businessId, { data, ts: Date.now() });
   return data;
 }
 

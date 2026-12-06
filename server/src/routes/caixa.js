@@ -144,7 +144,7 @@ caixaRouter.post("/quebras", requirePermission("quebras"), async (req, res) => {
   const custoImpacto = Number(product.cost) * qty;
 
   await withTransaction(async (client) => {
-    await decrementStock(client, productId, variantId, qty);
+    await decrementStock(client, productId, variantId, qty, 0, "quebra");
     await client.query(
       "INSERT INTO quebras (business_id, product_id, variant_id, qty, motivo, custo_impacto, shift_id) VALUES ($1,$2,$3,$4,$5,$6,$7)",
       [businessId, productId, variantId || null, qty, motivo, custoImpacto, currentShift ? currentShift.id : null]
@@ -191,7 +191,7 @@ caixaRouter.post("/movimentos", (req, res, next) => requirePermission(req.body &
 });
 
 // Aplica um decremento de stock respeitando variação/composição/lotes — usado por quebras e vendas.
-export async function decrementStock(client, productId, variantId, qty, depth = 0) {
+export async function decrementStock(client, productId, variantId, qty, depth = 0, origem = "venda") {
   // Protecção contra ciclos (variação/composição a apontar uns para os outros) — evita recursão infinita.
   if (depth > 10) throw new Error("Dependência circular de produtos (variação/composição).");
   const product = (await client.query("SELECT * FROM products WHERE id = $1 FOR UPDATE", [productId])).rows[0];
@@ -199,13 +199,13 @@ export async function decrementStock(client, productId, variantId, qty, depth = 
 
   if (product.tipo === "variacao" && product.parent_id) {
     const consumo = Number(product.consumo) || 1;
-    return decrementStock(client, product.parent_id, null, qty * consumo, depth + 1);
+    return decrementStock(client, product.parent_id, null, qty * consumo, depth + 1, origem);
   }
   if (product.tipo === "composicao") {
     const ingredientes = (await client.query("SELECT * FROM product_combo_items WHERE product_id = $1", [productId])).rows;
     for (const ing of ingredientes) {
       // eslint-disable-next-line no-await-in-loop
-      await decrementStock(client, ing.ingredient_product_id, null, qty * Number(ing.qty), depth + 1);
+      await decrementStock(client, ing.ingredient_product_id, null, qty * Number(ing.qty), depth + 1, origem);
     }
     return;
   }
@@ -227,8 +227,8 @@ export async function decrementStock(client, productId, variantId, qty, depth = 
       // eslint-disable-next-line no-await-in-loop
       await client.query(
         `INSERT INTO batch_movements (business_id, batch_id, product_id, tipo, qty, saldo, descricao, employee_name)
-         VALUES ($1,$2,$3,'saida',$4,$5,'Saída de stock (Venda)','Sistema')`,
-        [product.business_id, b.id, productId, -take, saldo]
+         VALUES ($1,$2,$3,$4,$5,$6,$7,'Sistema')`,
+        [product.business_id, b.id, productId, origem === "quebra" ? "quebra" : "saida", -take, saldo, origem === "quebra" ? "Quebra de stock" : "Saída de stock (Venda)"]
       );
       remaining -= take;
     }
