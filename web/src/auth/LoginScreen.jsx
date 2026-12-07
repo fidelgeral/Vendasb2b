@@ -96,6 +96,7 @@ function BusinessLoginForm({ onLogin }) {
   };
 
   return (
+    <>
     <form onSubmit={submit} className="space-y-2.5">
       <div>
         <label className="text-xs" style={{ color: MUTED }}>Email</label>
@@ -119,8 +120,9 @@ function BusinessLoginForm({ onLogin }) {
       <div className="text-center mt-2">
         <button type="button" onClick={() => setShowReset(true)} className="text-xs underline" style={{ color: TEAL }}>Esqueci a minha senha</button>
       </div>
-      {showReset && <ResetPasswordModal email={email} onClose={() => setShowReset(false)} />}
     </form>
+    {showReset && <ResetPasswordModal email={email} onClose={() => setShowReset(false)} />}
+    </>
   );
 }
 

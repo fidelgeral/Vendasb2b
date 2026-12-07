@@ -447,9 +447,8 @@ function InvoiceGenerator({ businesses, type, onChangeType }) {
 
   const total = items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.unitPrice || 0), 0);
   const hoje = new Date().toLocaleDateString("pt-PT");
-  const docNum = docType === "invoice"
-    ? `FT-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`
-    : `RC-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+  const [seq] = useState(() => Math.floor(Math.random() * 9000) + 1000);
+  const docNum = `${docType === "invoice" ? "FT" : "RC"}-${new Date().getFullYear()}-${seq}`;
 
   const selectedBiz = businesses.find((b) => b.id === biz);
 
