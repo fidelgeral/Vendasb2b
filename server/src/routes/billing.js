@@ -173,11 +173,12 @@ superBillingRouter.get("/demos", async (req, res) => {
 });
 
 superBillingRouter.post("/demos/:id/activate", async (req, res) => {
-  await query(
+  const r = await query(
     `UPDATE businesses SET is_demo = false, demo_expires_at = NULL, subscription_status = 'ativo',
-     plan = 'basico', next_due_date = CURRENT_DATE + INTERVAL '30 days' WHERE id = $1`,
+     plan = 'basico', next_due_date = CURRENT_DATE + INTERVAL '30 days' WHERE id = $1 AND is_demo = true`,
     [req.params.id]
   );
+  if (!r.rowCount) return res.status(404).json({ error: "Conta demonstração não encontrada." });
   res.json({ ok: true });
 });
 

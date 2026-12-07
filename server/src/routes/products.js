@@ -92,6 +92,8 @@ productsRouter.post("/transfer-stock", requirePermission("loteNovo"), async (req
     // Débito condicional: duas transferências simultâneas não deixam o stock negativo.
     const debit = await client.query("UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock >= $1 RETURNING id", [qty, productId]);
     if (!debit.rows.length) throw Object.assign(new Error("Stock insuficiente na filial de origem."), { http: 400 });
+    // Serializa transferências para a mesma filial: evita produtos duplicados no destino.
+    await client.query("SELECT 1 FROM businesses WHERE id = $1 FOR UPDATE", [toBusinessId]);
     const target = (await client.query("SELECT id FROM products WHERE business_id = $1 AND lower(name) = lower($2) AND tipo = 'simples'", [toBusinessId, prod.name])).rows[0];
     if (target) {
       // Destino com lotes/variantes: o stock de products.stock ficaria "escondido" (não é usado nesse modo).
