@@ -85,8 +85,9 @@ export default function EstoqueTab({ store, setStore, api, showToast, registerQu
 
   // Cartões de resumo.
   const totalLotes = linhas.filter((l) => l.tipo === "lote").length;
-  const valorStock = linhas.reduce((s, l) => s + l.custoTotal, 0);
-  const valorPotencial = linhas.reduce((s, l) => s + (Number(l.product.price) || 0) * l.qty, 0);
+  const virtual = (l) => l.product.tipo === "variacao" || l.product.tipo === "composicao";
+  const valorStock = linhas.filter((l) => !virtual(l)).reduce((s, l) => s + l.custoTotal, 0);
+  const valorPotencial = linhas.filter((l) => !virtual(l)).reduce((s, l) => s + (Number(l.product.price) || 0) * l.qty, 0);
   const esgotados = linhas.filter((l) => l.qty <= 0).length;
   const prestesExpirar = linhas.filter((l) => statusDe(l).k === "expira").length;
   const unidadesExpiradas = linhas.filter((l) => l.expiry && daysUntil(l.expiry) < 0 && l.qty > 0).reduce((s, l) => s + l.qty, 0);
@@ -643,7 +644,7 @@ function LoteRow({ l, fornecedor, onEntrada, onEditar, onHistorico, onQuebra, on
             </>
           ) : l.tipo === "stock" ? (
             <>
-              {onCriarLote && (
+              {onCriarLote && (l.product.tipo || "simples") === "simples" && (
                 <button onClick={onCriarLote} style={{ color: TEAL, borderColor: BORDER }} className="border rounded-full px-2.5 py-1 text-xs font-medium flex items-center gap-1 whitespace-nowrap">
                   <Plus size={12} /> Criar lote
                 </button>

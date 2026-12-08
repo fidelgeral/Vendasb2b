@@ -100,7 +100,7 @@ export default function ComprasTab({ store, setStore, api }) {
           </select>
           <select value={productId} onChange={(e) => setProductId(e.target.value)} style={{ borderColor: BORDER }} className="border rounded-lg px-2 py-1.5 text-sm">
             <option value="">Produto</option>
-            {store.products.map((p) => (
+            {store.products.filter((p) => (p.tipo || "simples") === "simples").map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>

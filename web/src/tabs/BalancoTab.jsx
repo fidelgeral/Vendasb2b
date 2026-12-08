@@ -843,8 +843,8 @@ function FinanceiroReports({ store, sales, report, meta, from, to, histPrev }) {
 
 function EstoqueReports({ store, report, meta, from, to }) {
   if (report === "inventario") {
-    const custoTotal = store.products.reduce((a, p) => a + (p.cost || 0) * getStock(p, store.products), 0);
-    const vendaPot = store.products.reduce((a, p) => a + (p.price || 0) * getStock(p, store.products), 0);
+    const custoTotal = store.products.filter((p) => (p.tipo || "simples") === "simples").reduce((a, p) => a + (p.cost || 0) * getStock(p, store.products), 0);
+    const vendaPot = store.products.filter((p) => (p.tipo || "simples") === "simples").reduce((a, p) => a + (p.price || 0) * getStock(p, store.products), 0);
     const rows = store.products.map((p) => {
       const st = getStock(p, store.products);
       const estado = st <= 0 ? "Esgotado" : isLowStock(p, store.products) ? "Baixo stock" : nearExpiry(p).length ? "A vencer" : "Normal";

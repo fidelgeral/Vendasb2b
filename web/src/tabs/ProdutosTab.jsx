@@ -60,7 +60,7 @@ export default function ProdutosTab({ store, setStore, api, onGoEstoque, can = (
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pagedProducts = filteredProducts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  const valorCatalogo = store.products.reduce((s, p) => s + (p.cost || 0) * getStock(p, store.products), 0);
+  const valorCatalogo = store.products.filter((p) => (p.tipo || "simples") === "simples").reduce((s, p) => s + (p.cost || 0) * getStock(p, store.products), 0);
   const possiveisPais = store.products.filter((p) => p.tipo !== "variacao" && p.tipo !== "composicao" && p.id !== editingId);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
