@@ -99,7 +99,7 @@ clientsRouter.post("/clients/:id/pay-debt", requirePermission("fiadoReceber"), a
 clientsRouter.post("/clients/:id/pay-partial", requirePermission("fiadoReceber"), async (req, res) => {
   const { businessId, id } = req.params;
   let remaining = Number(req.body?.valor) || 0;
-  if (remaining <= 0) return res.status(400).json({ error: "Valor inválido." });
+  if (!Number.isFinite(remaining) || remaining <= 0) return res.status(400).json({ error: "Valor inválido." });
 
   await withTransaction(async (client) => {
     const dono = (await client.query("SELECT 1 FROM clients WHERE id = $1 AND business_id = $2", [id, businessId])).rows.length;
