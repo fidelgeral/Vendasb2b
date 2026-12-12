@@ -259,7 +259,7 @@ export async function incrementStock(client, productId, variantId, qty, depth = 
     await client.query("UPDATE product_variants SET stock = stock + $1 WHERE id = $2", [qty, variantId]);
     return;
   }
-  const batch = (await client.query("SELECT * FROM product_batches WHERE product_id = $1 LIMIT 1", [productId])).rows[0];
+  const batch = (await client.query("SELECT * FROM product_batches WHERE product_id = $1 ORDER BY expiry_date DESC NULLS LAST, id LIMIT 1 FOR UPDATE", [productId])).rows[0];
   if (batch) {
     await client.query("UPDATE product_batches SET qty = qty + $1 WHERE id = $2", [qty, batch.id]);
     return;

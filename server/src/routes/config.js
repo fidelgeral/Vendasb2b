@@ -87,6 +87,7 @@ configRouter.post("/payment-accounts", requirePermission("gerirConfig"), async (
 
 configRouter.patch("/payment-accounts/:id", requirePermission("gerirConfig"), async (req, res) => {
   const { name, tipo, numero, activo, ordem } = req.body || {};
+  if (name !== undefined && (typeof name !== "string" || !name.trim() || name.length > 80)) return res.status(400).json({ error: "Nome inválido." });
   const sets = [];
   const vals = [];
   let i = 1;
