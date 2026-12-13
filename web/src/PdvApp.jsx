@@ -115,6 +115,7 @@ export default function PdvApp({ businessId, isSuperAdmin, onExitBusiness, onLog
       if (!sales.length) return;
       const client = businessApi(businessId);
       let enviados = 0;
+      let descartadas = 0;
       for (const item of sales) {
         try {
           // eslint-disable-next-line no-await-in-loop
@@ -128,12 +129,15 @@ export default function PdvApp({ businessId, isSuperAdmin, onExitBusiness, onLog
             // 409 (ex.: caixa fechado) NÃO descarta: a venda fica na fila até o caixa abrir.
             // eslint-disable-next-line no-await-in-loop
             await removePending(item.localId);
-            enviados += 1;
+            descartadas += 1;
           } else {
             // Erro de rede ou servidor: pára e tenta de novo mais tarde.
             break;
           }
         }
+      }
+      if (descartadas > 0) {
+        showToast(descartadas + (descartadas === 1 ? " venda offline foi rejeitada pelo servidor e descartada" : " vendas offline foram rejeitadas pelo servidor e descartadas"), "warn");
       }
       if (enviados > 0) {
         showToast(enviados + (enviados === 1 ? " venda sincronizada" : " vendas sincronizadas"));

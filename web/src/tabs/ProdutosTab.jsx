@@ -48,7 +48,7 @@ export default function ProdutosTab({ store, setStore, api, onGoEstoque, can = (
 
   const nomeFornecedor = useMemo(() => Object.fromEntries((store.suppliers || []).map((s) => [s.id, s.name])), [store.suppliers]);
 
-  const categories = store.categories && store.categories.length ? store.categories : [...new Set(store.products.map((p) => p.category).filter(Boolean))].sort();
+  const categories = [...new Set([...(store.categories || []), ...store.products.map((p) => p.category).filter(Boolean)])].sort();
   const activeCount = store.products.filter((p) => p.active !== false).length;
   const inactiveCount = store.products.length - activeCount;
   const filteredProducts = store.products.filter(

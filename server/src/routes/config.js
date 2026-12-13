@@ -35,6 +35,11 @@ configRouter.patch("/config", requirePermission("gerirConfig"), async (req, res)
 configRouter.patch("/loyalty", requirePermission("gerirConfig"), async (req, res) => {
   const businessId = req.params.businessId;
   const { enabled, pointsPerMt, mtPerPoint } = req.body || {};
+  for (const v of [pointsPerMt, mtPerPoint]) {
+    if (v !== undefined && v !== null && v !== "" && !(Number.isFinite(Number(v)) && Number(v) > 0)) {
+      return res.status(400).json({ error: "Valores de fidelização têm de ser números positivos." });
+    }
+  }
   await query(
     "UPDATE businesses SET loyalty_enabled = $1, loyalty_points_per_mt = $2, loyalty_mt_per_point = $3 WHERE id = $4",
     [!!enabled, Number(pointsPerMt) || 1, Number(mtPerPoint) || 0.1, businessId]

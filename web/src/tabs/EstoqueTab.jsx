@@ -115,7 +115,7 @@ export default function EstoqueTab({ store, setStore, api, showToast, registerQu
     { id: "expirado", label: "Expirados" },
   ];
 
-  const categories = store.categories && store.categories.length ? store.categories : [...new Set(store.products.map((p) => p.category).filter(Boolean))].sort();
+  const categories = [...new Set([...(store.categories || []), ...store.products.map((p) => p.category).filter(Boolean)])].sort();
 
   const warehouses = store.warehouses || [];
 
@@ -1044,7 +1044,7 @@ function ProdutoEditModal({ produto, store, onSubmit, onClose, onCreateCategoria
   const [price, setPrice] = useState(String(produto.price ?? ""));
   const [cost, setCost] = useState(String(produto.cost ?? ""));
   const [minStock, setMinStock] = useState(String(produto.minStock ?? ""));
-  const categorias = store.categories && store.categories.length ? store.categories : [...new Set(store.products.map((p) => p.category).filter(Boolean))].sort();
+  const categorias = [...new Set([...(store.categories || []), ...store.products.map((p) => p.category).filter(Boolean)])].sort();
 
   const submit = () => {
     if (!name.trim()) return;

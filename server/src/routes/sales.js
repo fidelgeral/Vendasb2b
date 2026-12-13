@@ -54,7 +54,7 @@ salesRouter.post("/sales", requirePermission("vender"), async (req, res) => {
     const jaExiste = (await query("SELECT id FROM sales WHERE business_id = $1 AND client_sale_id = $2", [businessId, f.clientSaleId])).rows[0];
     if (jaExiste) {
       const store = await buildStoreAndCache(businessId);
-      return res.status(200).json({ store, sale: store.sales.find((s) => s.id === jaExiste.id) });
+      return res.status(200).json({ store, sale: store.sales.find((s) => s.id === jaExiste.id) || { id: jaExiste.id } });
     }
   }
   const shift = (await query("SELECT id FROM shifts WHERE business_id = $1 AND closed_at IS NULL", [businessId])).rows[0];
@@ -185,7 +185,7 @@ salesRouter.post("/sales", requirePermission("vender"), async (req, res) => {
       ).rows[0];
       if (existente) {
         const store = await buildStoreAndCache(businessId);
-        return res.status(200).json({ store, sale: store.sales.find((s) => s.id === existente.id) });
+        return res.status(200).json({ store, sale: store.sales.find((s) => s.id === existente.id) || { id: existente.id } });
       }
     }
     console.error(err);

@@ -210,6 +210,7 @@ lotesRouter.post(
       const lote = await getLote(client, req.params.id, businessId);
       if (!lote) throw httpErr(404, "Lote não encontrado.");
       const retirar = Math.min(qty, Number(lote.qty));
+      if (retirar <= 0) throw httpErr(400, "Lote sem stock para registar quebra.");
       const novoSaldo = Number(lote.qty) - retirar;
       const unit = Number(lote.initial_qty) > 0 ? Number(lote.cost_total) / Number(lote.initial_qty) : 0;
       const shift = (await client.query("SELECT id FROM shifts WHERE business_id = $1 AND closed_at IS NULL", [businessId])).rows[0];
