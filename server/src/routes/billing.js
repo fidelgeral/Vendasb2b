@@ -146,6 +146,7 @@ superBillingRouter.post("/submissions/:subId/confirm", async (req, res) => {
     await client.query(
       `UPDATE businesses
        SET subscription_status = 'ativo',
+           is_demo = false, demo_expires_at = NULL,
            next_due_date = GREATEST(COALESCE(next_due_date, CURRENT_DATE), CURRENT_DATE) + INTERVAL '30 days'
        WHERE id = $1`,
       [sub.business_id]
@@ -211,6 +212,7 @@ superBillingRouter.post("/proofs/:id/confirm", async (req, res) => {
     await client.query(
       `UPDATE businesses
        SET subscription_status = 'ativo',
+           is_demo = false, demo_expires_at = NULL,
            next_due_date = GREATEST(COALESCE(next_due_date, CURRENT_DATE), CURRENT_DATE) + INTERVAL '30 days'
        WHERE id = $1`,
       [proof.business_id]
