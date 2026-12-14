@@ -18,7 +18,7 @@ export default function VenderTab({ store, setStore, api, finalizeSale, voidSale
 
   const onScan = (code) => {
     setShowScanner(false);
-    const found = store.products.find((p) => (p.codigo || "").toLowerCase() === String(code).toLowerCase());
+    const found = store.products.find((p) => p.active !== false && p.vendaDirecta !== false && (p.codigo || "").toLowerCase() === String(code).toLowerCase());
     if (found) {
       addToCart(found);
       showToast(found.name + " adicionado");
@@ -275,7 +275,7 @@ export default function VenderTab({ store, setStore, api, finalizeSale, voidSale
       last = now;
       if (e.key === "Enter") {
         if (buf.length >= 3) {
-          const found = store.products.find((p) => (p.codigo || "").toLowerCase() === buf.toLowerCase());
+          const found = store.products.find((p) => p.active !== false && p.vendaDirecta !== false && (p.codigo || "").toLowerCase() === buf.toLowerCase());
           if (found) {
             addToCart(found);
             showToast(found.name + " adicionado");
@@ -307,7 +307,7 @@ export default function VenderTab({ store, setStore, api, finalizeSale, voidSale
               // Serve para a pistola de código de barras (aponta ao campo e dá
               // Enter) e para quem digita o código/nome e carrega Enter: procura
               // pelo código exacto; senão, se houver um único resultado, usa-o.
-              const porCodigo = store.products.find((p) => (p.codigo || "").toLowerCase() === termo.toLowerCase());
+              const porCodigo = store.products.find((p) => p.active !== false && p.vendaDirecta !== false && (p.codigo || "").toLowerCase() === termo.toLowerCase());
               const alvo = porCodigo || (filtered.length === 1 ? filtered[0] : null);
               if (alvo) {
                 if (getStock(alvo, store.products) <= 0) {

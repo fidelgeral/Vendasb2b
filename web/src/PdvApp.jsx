@@ -304,6 +304,11 @@ export default function PdvApp({ businessId, isSuperAdmin, onExitBusiness, onLog
   ].filter((t) => t.show);
   const ver = (id) => tab === id && tabDefs.some((t) => t.id === id);
 
+  // Aba actual sem permissão (atalho F-key / troca de utilizador): volta a uma aba válida.
+  useEffect(() => {
+    if (tabDefs.length && !tabDefs.some((t) => t.id === tab)) setTab(tabDefs[0].id);
+  });
+
   const alerts = [
     ...store.products.filter((p) => isLowStock(p, store.products)).map((p) => ({ text: `${p.name} — stock baixo (${getStock(p, store.products)})`, color: BRICK, tab: "estoque" })),
     ...store.products.filter((p) => nearExpiry(p).length > 0).map((p) => ({ text: `${p.name} — lote a vencer em breve`, color: "#F59E0B", tab: "estoque" })),
