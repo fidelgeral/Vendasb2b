@@ -148,10 +148,10 @@ export default function DashboardTab({ store, shiftOpen, currentShift }) {
               <div key={"m" + p.id}>⚠️ {p.name} — margem: {p.margem}%</div>
             ))}
             {alertasStock.slice(0, 5).map((p) => (
-              <div key={p.id}>📦 {p.name} — stock: {getStock(p, store.products)}</div>
+              <div key={"s" + p.id}>📦 {p.name} — stock: {getStock(p, store.products)}</div>
             ))}
             {alertasVencimento.slice(0, 5).map((p) => (
-              <div key={p.id}>⏰ {p.name} — lote a vencer</div>
+              <div key={"v" + p.id}>⏰ {p.name} — lote a vencer</div>
             ))}
             {(alertasStock.length + alertasVencimento.length + alertasMargem.length > 15) && (
               <div style={{ color: MUTED }}>+{alertasStock.length + alertasVencimento.length + alertasMargem.length - 15} mais…</div>
