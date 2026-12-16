@@ -162,7 +162,8 @@ initSentry(app);
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  if (err && (err.code === "22P02" || err.code === "22007")) return res.status(400).json({ error: "Pedido inválido." });
+  // 22003 = numeric overflow (ex.: preço/quantidade absurdamente grandes): é erro do cliente, não 500.
+  if (err && (err.code === "22P02" || err.code === "22007" || err.code === "22003")) return res.status(400).json({ error: "Pedido inválido." });
   // Erros de cliente do body-parser/multer (JSON malformado, payload demasiado grande, ficheiro > limite)
   // trazem status 4xx — não devem virar 500.
   if (err && err.code === "23505") return res.status(409).json({ error: "Já existe um registo com estes dados." });

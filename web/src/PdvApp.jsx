@@ -229,6 +229,14 @@ export default function PdvApp({ businessId, isSuperAdmin, onExitBusiness, onLog
     return () => window.removeEventListener("keydown", handler);
   }, [load, tab]);
 
+  // Aba actual sem permissão (atalho F-key / troca de utilizador): volta a uma aba válida.
+  // (Hook antes dos returns antecipados; ids preenchidos mais abaixo a cada render.)
+  const tabIdsRef = useRef([]);
+  useEffect(() => {
+    const ids = tabIdsRef.current;
+    if (ids.length && !ids.includes(tab)) setTab(ids[0]);
+  });
+
   if (suspended) {
     return (
       <div style={{ background: BG, color: INK, fontFamily: "system-ui, sans-serif" }} className="min-h-screen p-5">
@@ -305,9 +313,7 @@ export default function PdvApp({ businessId, isSuperAdmin, onExitBusiness, onLog
   const ver = (id) => tab === id && tabDefs.some((t) => t.id === id);
 
   // Aba actual sem permissão (atalho F-key / troca de utilizador): volta a uma aba válida.
-  useEffect(() => {
-    if (tabDefs.length && !tabDefs.some((t) => t.id === tab)) setTab(tabDefs[0].id);
-  });
+  tabIdsRef.current = tabDefs.map((t) => t.id);
 
   const alerts = [
     ...store.products.filter((p) => isLowStock(p, store.products)).map((p) => ({ text: `${p.name} — stock baixo (${getStock(p, store.products)})`, color: BRICK, tab: "estoque" })),
