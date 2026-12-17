@@ -223,7 +223,7 @@ export default function VenderTab({ store, setStore, api, finalizeSale, voidSale
   };
   const resumeSale = async (parked) => {
     const next = await api.resumeSale(parked.id);
-    setCart(parked.cart);
+    setCart((c) => [...c, ...parked.cart]);
     setStore(next);
     setShowParked(false);
   };

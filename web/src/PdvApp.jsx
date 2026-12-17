@@ -100,6 +100,18 @@ export default function PdvApp({ businessId, isSuperAdmin, onExitBusiness, onLog
     toastTimerRef.current = setTimeout(() => setToast(null), 2400);
   }, []);
 
+  // Falhas de API não tratadas (400/403/409...) passam a mostrar aviso em vez de falharem em silêncio
+  useEffect(() => {
+    const h = (e) => {
+      if (e.reason instanceof ApiError && e.reason.status !== 401 && e.reason.status !== 402) {
+        e.preventDefault();
+        showToast(e.reason.message || "Operação falhou", "warn");
+      }
+    };
+    window.addEventListener("unhandledrejection", h);
+    return () => window.removeEventListener("unhandledrejection", h);
+  }, [showToast]);
+
   const refreshPending = useCallback(() => {
     countPending(businessId).then(setPendingCount).catch(() => {});
   }, [businessId]);
@@ -176,7 +188,7 @@ export default function PdvApp({ businessId, isSuperAdmin, onExitBusiness, onLog
 
   // Auto-refresh a cada 30s para dashboard em tempo real
   useEffect(() => {
-    const id = setInterval(() => { if (navigator.onLine && !suspended) load(); }, 30000);
+    const id = setInterval(() => { if (navigator.onLine) load(); }, suspended ? 60000 : 30000);
     return () => clearInterval(id);
   }, [load, suspended]);
 
