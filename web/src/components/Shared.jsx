@@ -46,7 +46,7 @@ export function BarRow({ label, value, max }) {
     <div className="flex items-center gap-2 text-sm py-0.5">
       <div className="w-32 truncate">{label}</div>
       <div style={{ background: BORDER }} className="flex-1 h-2 rounded-lg">
-        <div style={{ background: GOLD, width: `${(value / max) * 100}%` }} className="h-2 rounded-lg" />
+        <div style={{ background: GOLD, width: `${max > 0 ? (value / max) * 100 : 0}%` }} className="h-2 rounded-lg" />
       </div>
       <div className="w-8 text-right text-xs" style={{ color: MUTED }}>
         {value}

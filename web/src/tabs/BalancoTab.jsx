@@ -667,7 +667,7 @@ function FinanceiroReports({ store, sales, report, meta, from, to, histPrev }) {
           <div style={{ background: lucroReal >= 0 ? "#D1FAE5" : "#FEE2E2" }} className="rounded-lg p-4 mt-3">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-sm font-semibold">Lucro Real na Gaveta</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: classificacao.color + "22", color: classificacao.color }}>{classificacao.text}</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: `color-mix(in srgb, ${classificacao.color} 13%, transparent)`, color: classificacao.color }}>{classificacao.text}</span>
             </div>
             <div style={{ color: lucroReal >= 0 ? GREEN : BRICK }} className="text-3xl font-bold">{fmtMT(lucroReal)}</div>
             {prev && <div className="text-xs mt-1" style={{ color: MUTED }}>Anterior: {fmtMT(prev.real)}</div>}

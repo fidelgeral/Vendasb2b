@@ -123,7 +123,7 @@ export default function EquipaTab({ store, setStore, api }) {
           return (
             <div key={e.id} style={{ background: CARD, borderColor: ehDono ? "#C4B5FD" : BORDER, opacity: active ? 1 : 0.6 }} className="border rounded-xl p-3 flex flex-col">
               <div className="flex items-center gap-3">
-                <div style={{ background: (ROLE_COR[e.role] || TEAL) + "22", color: ROLE_COR[e.role] || TEAL }} className="w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold shrink-0 overflow-hidden">
+                <div style={{ background: `color-mix(in srgb, ${ROLE_COR[e.role] || TEAL} 13%, transparent)`, color: ROLE_COR[e.role] || TEAL }} className="w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold shrink-0 overflow-hidden">
                   {e.foto ? <img src={e.foto} alt="" className="w-full h-full object-cover" /> : (e.name || "?").charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0">

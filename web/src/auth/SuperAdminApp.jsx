@@ -363,7 +363,7 @@ function BillingControls({ b, onChanged }) {
     <div className="mt-2 pt-2 text-xs" style={{ borderTop: "1px solid " + BORDER }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <span>
-          <span style={{ background: subColor + "22", color: subColor, padding: "2px 8px", borderRadius: 12, fontWeight: 700 }}>{subLabel}</span>
+          <span style={{ background: `color-mix(in srgb, ${subColor} 13%, transparent)`, color: subColor, padding: "2px 8px", borderRadius: 12, fontWeight: 700 }}>{subLabel}</span>
           <span className="ml-2">{b.plan || "Sem plano"}</span>
           {b.monthlyFee > 0 && <span className="ml-1 font-semibold">· {fmtMt(b.monthlyFee)}</span>}
           {b.nextDueDate && <span className="ml-1">· vence {new Date(b.nextDueDate).toLocaleDateString("pt-PT")}</span>}
