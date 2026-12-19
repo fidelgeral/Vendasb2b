@@ -60,6 +60,7 @@ async function request(method, path, body, retried = false) {
     if (res.status === 401) {
       const isLogin = path === "/api/auth/login" || path === "/api/super/login";
       const refreshed = !retried && !isLogin && (await tryRefresh());
+      if (refreshed === "network") throw new ApiError("Sem ligação ao servidor. Verifique a sua internet e tente novamente.", 0);
       if (refreshed) return request(method, path, body, true);
       // Um 401 num pedido de login (ex.: senha errada na troca de utilizador)
       // não pode apagar a sessão que já está activa.
@@ -87,7 +88,7 @@ async function tryRefresh() {
       localStorage.setItem(TOKEN_KEY, data.token);
       if (data.refreshToken) localStorage.setItem(REFRESH_KEY, data.refreshToken);
       return true;
-    } catch { return false; }
+    } catch { return "network"; } // falha de rede: não é recusa do servidor, a sessão mantém-se
     finally { refreshing = null; }
   })();
   return refreshing;

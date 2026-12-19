@@ -40,9 +40,12 @@ configRouter.patch("/loyalty", requirePermission("gerirConfig"), async (req, res
       return res.status(400).json({ error: "Valores de fidelização têm de ser números positivos." });
     }
   }
+  // COALESCE: um PATCH parcial (só `enabled`) não repõe os valores configurados pelos de omissão.
+  const ppm = pointsPerMt === undefined || pointsPerMt === null || pointsPerMt === "" ? null : Number(pointsPerMt);
+  const mpp = mtPerPoint === undefined || mtPerPoint === null || mtPerPoint === "" ? null : Number(mtPerPoint);
   await query(
-    "UPDATE businesses SET loyalty_enabled = $1, loyalty_points_per_mt = $2, loyalty_mt_per_point = $3 WHERE id = $4",
-    [!!enabled, Number(pointsPerMt) || 1, Number(mtPerPoint) || 0.1, businessId]
+    "UPDATE businesses SET loyalty_enabled = $1, loyalty_points_per_mt = COALESCE($2, loyalty_points_per_mt), loyalty_mt_per_point = COALESCE($3, loyalty_mt_per_point) WHERE id = $4",
+    [!!enabled, ppm, mpp, businessId]
   );
   res.json({ store: await buildStoreAndCache(businessId) });
 });

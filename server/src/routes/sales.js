@@ -173,7 +173,7 @@ salesRouter.post("/sales", requirePermission("vender"), async (req, res) => {
 
   if (semCaixa) return res.status(409).json({ error: "Abra o caixa antes de vender." });
   const store = await buildStoreAndCache(businessId);
-  res.status(duplicate ? 200 : 201).json({ store, sale: store.sales.find((s) => s.id === sale.id) });
+  res.status(duplicate ? 200 : 201).json({ store, sale: store.sales.find((s) => s.id === sale.id) || { id: sale.id } });
   } catch (err) {
     if (err && err.http) return res.status(err.http).json({ error: err.message });
     // Rede de segurança: se ainda assim duas vendas idênticas colidirem no

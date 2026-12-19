@@ -122,6 +122,8 @@ export function mapImportRow(raw) {
     const field = IMPORT_HEADER_MAP[normKey(k)];
     if (field) out[field] = v;
   });
+  // O XLSX devolve números para células numéricas; o servidor exige string no nome.
+  if (out.name !== undefined && out.name !== null) out.name = String(out.name).trim();
   return out;
 }
 
