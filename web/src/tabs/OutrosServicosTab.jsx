@@ -194,7 +194,7 @@ function RecursosHumanosSection({ store, api, showToast }) {
       setShowForm(false);
       showToast?.("Salário processado com sucesso");
     } catch (e) {
-      showToast?.(e.message || "Erro ao processar salário");
+      showToast?.(e.message || "Erro ao processar salário", "warn");
     }
   };
 
@@ -203,7 +203,7 @@ function RecursosHumanosSection({ store, api, showToast }) {
       await api.markPayrollPaid(id);
       setRows((r) => r.map((x) => x.id === id ? { ...x, pago: true, pago_em: new Date().toISOString() } : x));
       showToast?.("Marcado como pago");
-    } catch { showToast?.("Erro"); }
+    } catch { showToast?.("Erro", "warn"); }
   };
 
   const apagar = async (id) => {
@@ -211,7 +211,7 @@ function RecursosHumanosSection({ store, api, showToast }) {
       await api.deletePayroll(id);
       setRows((r) => r.filter((x) => x.id !== id));
       showToast?.("Registo apagado");
-    } catch { showToast?.("Erro"); }
+    } catch { showToast?.("Erro", "warn"); }
   };
 
   const imprimirFolha = () => {

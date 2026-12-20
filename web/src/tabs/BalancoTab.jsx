@@ -305,8 +305,8 @@ function DashboardOverview({ store, sales }) {
 function VendasReports({ store, sales, report, meta }) {
   const empName = (id) => (store.employees.find((e) => e.id === id) || {}).name || "—";
   const cliName = (id) => (store.clients.find((c) => c.id === id) || {}).name || "Consumidor Final";
-  const prodCat = (name) => {
-    const p = store.products.find((x) => x.name === name || name.startsWith(x.name));
+  const prodCat = (name, productId) => {
+    const p = (productId && store.products.find((x) => x.id === productId)) || store.products.find((x) => x.name === name);
     return p ? p.category : "—";
   };
   const lucro = (s) => s.items.reduce((a, it) => a + (it.price - it.cost) * it.qty, 0);
@@ -380,14 +380,14 @@ function VendasReports({ store, sales, report, meta }) {
     const agg = {};
     sales.forEach((s) =>
       s.items.forEach((it) => {
-        if (!agg[it.name]) agg[it.name] = { qty: 0, fat: 0, luc: 0 };
+        if (!agg[it.name]) agg[it.name] = { qty: 0, fat: 0, luc: 0, pid: it.productId };
         agg[it.name].qty += it.qty;
         agg[it.name].fat += it.price * it.qty;
         agg[it.name].luc += (it.price - it.cost) * it.qty;
       })
     );
     const list = Object.entries(agg).sort((a, b) => b[1].fat - a[1].fat);
-    const rows = list.map(([name, v], i) => ["#" + (i + 1), name, prodCat(name), v.qty, fmtMT(v.fat), fmtMT(v.luc), (v.fat ? ((v.luc / v.fat) * 100).toFixed(1) : "0") + "%"]);
+    const rows = list.map(([name, v], i) => ["#" + (i + 1), name, prodCat(name, v.pid), v.qty, fmtMT(v.fat), fmtMT(v.luc), (v.fat ? ((v.luc / v.fat) * 100).toFixed(1) : "0") + "%"]);
     const topFat = list.reduce((a, [, v]) => a + v.fat, 0);
     const topLuc = list.reduce((a, [, v]) => a + v.luc, 0);
     return (
@@ -412,7 +412,7 @@ function VendasReports({ store, sales, report, meta }) {
     const agg = {};
     sales.forEach((s) =>
       s.items.forEach((it) => {
-        if (!agg[it.name]) agg[it.name] = { qty: 0, fat: 0, luc: 0 };
+        if (!agg[it.name]) agg[it.name] = { qty: 0, fat: 0, luc: 0, pid: it.productId };
         agg[it.name].qty += it.qty;
         agg[it.name].fat += it.price * it.qty;
         agg[it.name].luc += (it.price - it.cost) * it.qty;
@@ -446,7 +446,7 @@ function VendasReports({ store, sales, report, meta }) {
     const agg = {};
     sales.forEach((s) =>
       s.items.forEach((it) => {
-        const c = prodCat(it.name);
+        const c = prodCat(it.name, it.productId);
         if (!agg[c]) agg[c] = { qty: 0, fat: 0, luc: 0 };
         agg[c].qty += it.qty;
         agg[c].fat += it.price * it.qty;

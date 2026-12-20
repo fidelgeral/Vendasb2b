@@ -93,7 +93,16 @@ warehousesRouter.post(
       if (Number(batch.qty) < qty) throw Object.assign(new Error("Quantidade insuficiente."), { http: 400 });
 
       const newQty = Number(batch.qty) - qty;
-      await client.query("UPDATE product_batches SET qty = $1 WHERE id = $2", [newQty, batchId]);
+      // O lote de origem cede também a parte proporcional do custo e da quantidade inicial,
+      // senão o custo transferido ficaria contado duas vezes (origem + destino).
+      await client.query(
+        `UPDATE product_batches
+            SET qty = $1,
+                cost_total = GREATEST(0, COALESCE(cost_total,0) - COALESCE((cost_total / NULLIF(initial_qty,0)) * $3, 0)),
+                initial_qty = GREATEST(0, initial_qty - $3)
+          WHERE id = $2`,
+        [newQty, batchId, qty]
+      );
 
       await client.query(
         `INSERT INTO product_batches (product_id, name, qty, initial_qty, cost_total, expiry_date, supplier_id, warehouse_id)

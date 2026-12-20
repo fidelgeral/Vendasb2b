@@ -333,11 +333,11 @@ function CaixaHistorico({ store, voidSale, canVoid, api }) {
                   <button onClick={() => {
                     const cli = store.clients.find((c) => c.id === s.clientId);
                     const email = cli?.email || prompt("Email do cliente:");
-                    if (email && api) api.emailReceipt(s.id, email).then(() => alert("Recibo enviado!")).catch(() => alert("Falha ao enviar."));
+                    if (email && api && !s._offline) api.emailReceipt(s.id, email).then(() => alert("Recibo enviado!")).catch(() => alert("Falha ao enviar."));
                   }} style={{ color: TEAL }} className="text-xs font-medium">
                     Email
                   </button>
-                  {canVoid && !anulada && (
+                  {canVoid && !anulada && !s._offline && (
                     <button onClick={() => setVoidTarget(s.id)} style={{ color: BRICK }} className="text-xs font-medium">
                       Cancelar
                     </button>
