@@ -13,7 +13,7 @@ configRouter.use(requireAuth, requireBusiness);
 // configuração só envia a secção que alterou, ex.: { iva: {...} }).
 configRouter.patch("/config", requirePermission("gerirConfig"), async (req, res) => {
   const businessId = req.params.businessId;
-  const patch = req.body && typeof req.body === "object" ? req.body : {};
+  const patch = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
 
   // Transacção com FOR UPDATE: as vendas incrementam config.docSeries com o mesmo lock,
   // por isso um PATCH concorrente não pode repor a numeração de documentos para trás.
@@ -44,8 +44,8 @@ configRouter.patch("/loyalty", requirePermission("gerirConfig"), async (req, res
   const ppm = pointsPerMt === undefined || pointsPerMt === null || pointsPerMt === "" ? null : Number(pointsPerMt);
   const mpp = mtPerPoint === undefined || mtPerPoint === null || mtPerPoint === "" ? null : Number(mtPerPoint);
   await query(
-    "UPDATE businesses SET loyalty_enabled = $1, loyalty_points_per_mt = COALESCE($2, loyalty_points_per_mt), loyalty_mt_per_point = COALESCE($3, loyalty_mt_per_point) WHERE id = $4",
-    [!!enabled, ppm, mpp, businessId]
+    "UPDATE businesses SET loyalty_enabled = COALESCE($1::boolean, loyalty_enabled), loyalty_points_per_mt = COALESCE($2, loyalty_points_per_mt), loyalty_mt_per_point = COALESCE($3, loyalty_mt_per_point) WHERE id = $4",
+    [enabled === undefined || enabled === null ? null : !!enabled, ppm, mpp, businessId]
   );
   res.json({ store: await buildStoreAndCache(businessId) });
 });

@@ -16,7 +16,10 @@ export function periodoAnterior(from, to) {
   // Trabalha em UTC (sufixo "Z") para que o dia não mude ao formatar com
   // toISOString() em fusos à frente de UTC (ex.: Moçambique, UTC+2).
   const f = new Date(from + "T00:00:00Z");
-  const t = to ? new Date(to + "T00:00:00Z") : new Date();
+  // Sem data final = hoje (dia local), à meia-noite UTC — com `new Date()` a hora do dia
+  // arredondava para +1 dia e o período anterior ficava com duração a mais.
+  const hoje = new Date();
+  const t = to ? new Date(to + "T00:00:00Z") : new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()));
   const dias = Math.max(1, Math.round((t - f) / 86400000) + 1);
   const prevTo = new Date(f.getTime() - 86400000);
   const prevFrom = new Date(prevTo.getTime() - (dias - 1) * 86400000);
