@@ -706,7 +706,7 @@ function NovoLoteModal({ store, produtoInicial, onAdd, onClose, onCreateSupplier
   const total = (Number(qty) || 0) * (Number(custoUnit) || 0);
 
   const submit = () => {
-    if (!productId || !(Number(qty) >= 0)) return;
+    if (!productId || !(Number(qty) > 0)) return;
     onAdd({ productId, name: name || null, qty: Number(qty), costTotal: total, expiryDate: expiryDate || null, supplierId: supplierId || null });
   };
 

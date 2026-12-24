@@ -253,7 +253,9 @@ export function businessApi(businessId) {
     uploadImage: async (file) => {
       const form = new FormData();
       form.append("file", file);
-      const resp = await fetch(`${API_URL}${base}/upload`, { method: "POST", headers: { Authorization: `Bearer ${getToken()}` }, body: form });
+      const doFetch = () => fetch(`${API_URL}${base}/upload`, { method: "POST", headers: { Authorization: `Bearer ${getToken()}` }, body: form });
+      let resp = await doFetch();
+      if (resp.status === 401 && (await tryRefresh()) === true) resp = await doFetch();
       if (!resp.ok) throw new ApiError((await resp.json().catch(() => ({}))).error || "Erro no upload", resp.status);
       return resp.json();
     },
