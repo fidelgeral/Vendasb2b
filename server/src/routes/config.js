@@ -53,6 +53,8 @@ configRouter.patch("/loyalty", requirePermission("gerirConfig"), async (req, res
 configRouter.patch("/theme", requirePermission("gerirConfig"), async (req, res) => {
   const businessId = req.params.businessId;
   const { themeColor, logoUrl } = req.body || {};
+  if (themeColor !== undefined && (typeof themeColor !== "string" || !/^#[0-9a-fA-F]{3,8}$/.test(themeColor))) return res.status(400).json({ error: "Cor inválida." });
+  if (logoUrl !== undefined && logoUrl !== null && logoUrl !== "" && (typeof logoUrl !== "string" || logoUrl.length > 2000 || !/^(https?:\/\/|data:image\/|\/)/i.test(logoUrl))) return res.status(400).json({ error: "Logo inválido." });
   const sets = [];
   const vals = [];
   let i = 1;
@@ -96,6 +98,8 @@ configRouter.post("/payment-accounts", requirePermission("gerirConfig"), async (
 configRouter.patch("/payment-accounts/:id", requirePermission("gerirConfig"), async (req, res) => {
   const { name, tipo, numero, activo, ordem } = req.body || {};
   if (name !== undefined && (typeof name !== "string" || !name.trim() || name.length > 80)) return res.status(400).json({ error: "Nome inválido." });
+  if (tipo !== undefined && (typeof tipo !== "string" || tipo.length > 50)) return res.status(400).json({ error: "Tipo inválido." });
+  if (numero !== undefined && numero !== null && (typeof numero !== "string" || numero.length > 100)) return res.status(400).json({ error: "Número inválido." });
   const sets = [];
   const vals = [];
   let i = 1;
