@@ -48,7 +48,10 @@ export async function requireActiveSubscription(req, res, next) {
   }
   if (auth?.type === "super") return next();
   try {
-    const biz = (await query("SELECT subscription_status FROM businesses WHERE id = $1", [req.params.businessId])).rows[0];
+    const biz = (await query("SELECT subscription_status, active FROM businesses WHERE id = $1", [req.params.businessId])).rows[0];
+    if (biz && biz.active === false) {
+      return res.status(403).json({ error: "Este negócio está desactivado." });
+    }
     if (biz && biz.subscription_status === "suspenso") {
       return res.status(402).json({ error: "Conta suspensa por falta de pagamento da mensalidade.", suspended: true });
     }

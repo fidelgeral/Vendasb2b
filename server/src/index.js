@@ -127,6 +127,16 @@ app.use("/api/businesses/:businessId", (req, res, next) => {
     if (!vePayroll && body && body.store && Array.isArray(body.store.payroll)) {
       body = { ...body, store: { ...body.store, payroll: [] } };
     }
+    // O audit também regista valores de salários no detalhe: filtra para quem não vê payroll.
+    if (!vePayroll && body && body.store && Array.isArray(body.store.audit)) {
+      body = { ...body, store: { ...body.store, audit: body.store.audit.filter((a) => a.acao !== "SALARIO") } };
+    }
+    if (!vePayroll && body && Array.isArray(body.audit)) {
+      body = { ...body, audit: body.audit.filter((a) => a.acao !== "SALARIO") };
+    }
+    if (!vePayroll && body && Array.isArray(body.movimentos)) {
+      body = { ...body, movimentos: body.movimentos.filter((a) => a.acao !== "SALARIO") };
+    }
     return json(body);
   };
   next();

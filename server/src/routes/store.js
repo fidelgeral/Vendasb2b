@@ -378,7 +378,7 @@ storeRouter.get("/store", async (req, res) => {
 // carregar milhares de vendas no arranque normal do sistema.
 // Histórico de alterações de uma entidade (fornecedor, categoria, produto, …):
 // o que mudou, quem mudou e quando.
-storeRouter.get("/audit-entidade", async (req, res) => {
+storeRouter.get("/audit-entidade", requirePermission("verBalanco"), async (req, res) => {
   const { type, id } = req.query;
   if (!type || !id) return res.status(400).json({ error: "Indique type e id." });
   const movimentos = (

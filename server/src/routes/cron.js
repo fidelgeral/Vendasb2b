@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import { Router } from "express";
 import { query } from "../db.js";
 import { temPermissao } from "../permissions.js";
@@ -10,8 +11,10 @@ export const cronRouter = Router();
 // Protege os endpoints de cron com um segredo partilhado (CRON_SECRET), para
 // que só o agendador do GitHub Actions os possa chamar.
 cronRouter.use((req, res, next) => {
-  const secret = req.headers["x-cron-secret"] || req.query.secret;
-  if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
+  const secret = String(req.headers["x-cron-secret"] || "");
+  const expected = String(process.env.CRON_SECRET || "");
+  const a = Buffer.from(secret), b = Buffer.from(expected);
+  if (!expected || a.length !== b.length || !timingSafeEqual(a, b)) {
     return res.status(403).json({ error: "Acesso negado." });
   }
   next();
